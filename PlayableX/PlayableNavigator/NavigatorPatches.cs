@@ -160,17 +160,12 @@ public static class NavigatorPatches {
     }
     [HarmonyPatch(typeof(GroupChangerVM), nameof(GroupChangerVM.CanMoveCharacterFromRemoteToParty))]
     internal static class GroupChangerVM_CanMoveCharacterFromRemoteToParty_Patch {
-        [HarmonyPrefix]
-        private static bool CanMoveCharacterFromRemoteToParty(GroupChangerVM __instance, ref string __result) {
-            if (Main.settings.enableMoreThanOneNavigatorInParty) {
-                if (__instance.m_PartyCharacter.Count == 6) {
-                    __result = UIStrings.Instance.GroupChangerTexts.MaxGroupCountWarning;
-                    return false;
-                }
-                __result = null;
-                return false;
-            }
-            return true;
+        [HarmonyTranspiler]
+        private static IEnumerable<CodeInstruction> CanMoveCharacterFromRemoteToParty(IEnumerable<CodeInstruction> instructions) {
+            var isNavigator = AccessTools.Method(typeof(UnitHelper), nameof(UnitHelper.IsNavigatorCompanion));
+            var isNavigatorPatched = AccessTools.Method(typeof(GroupChangerVM_CanMoveCharacterFromRemoteToParty_Patch), nameof(ShouldLimitNavigator));
+            return Transpilers.MethodReplacer(instructions, isNavigator, isNavigatorPatched);
         }
+        private static bool ShouldLimitNavigator(BaseUnitEntity unit) => !Main.settings.enableMoreThanOneNavigatorInParty && unit.IsNavigatorCompanion();
     }
 }
